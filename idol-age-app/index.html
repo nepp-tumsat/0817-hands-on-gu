@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アイドル年齢チェッカー</title>
+<style>
+  :root {
+    --nogizaka: #7b4fa3;
+    --sakurazaka: #e0447c;
+    --hinatazaka: #2f9bd6;
+    --bg: #f5f3f8;
+    --card-bg: #ffffff;
+    --text: #2c2c34;
+    --muted: #8a8a94;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    width: 100%;
+    background: linear-gradient(120deg, var(--nogizaka), var(--sakurazaka) 50%, var(--hinatazaka));
+    color: #fff;
+    padding: 32px 20px 26px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 1.6em;
+  }
+  header p {
+    margin: 0;
+    font-size: 0.85em;
+    opacity: 0.9;
+  }
+
+  main {
+    width: 100%;
+    max-width: 560px;
+    padding: 0 16px;
+    flex: 1;
+  }
+
+  .search-box {
+    margin: -20px auto 0;
+    background: var(--card-bg);
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+    padding: 10px;
+    position: relative;
+    z-index: 2;
+  }
+  .search-box input[type="text"] {
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    outline: none;
+    font-size: 1.1em;
+    border-radius: 10px;
+    background: transparent;
+  }
+
+  .answer {
+    margin-top: 18px;
+  }
+  .answer-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+    border-left: 6px solid #ccc;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    animation: pop .18s ease-out;
+  }
+  @keyframes pop {
+    from { transform: scale(.97); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .answer-card.g-乃木坂46 { border-left-color: var(--nogizaka); }
+  .answer-card.g-櫻坂46 { border-left-color: var(--sakurazaka); }
+  .answer-card.g-日向坂46 { border-left-color: var(--hinatazaka); }
+  .answer-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    font-size: 1.6em;
+    flex-shrink: 0;
+  }
+  .answer-card.g-乃木坂46 .answer-avatar { background: var(--nogizaka); }
+  .answer-card.g-櫻坂46 .answer-avatar { background: var(--sakurazaka); }
+  .answer-card.g-日向坂46 .answer-avatar { background: var(--hinatazaka); }
+  .answer-info { flex: 1 1 auto; min-width: 160px; }
+  .answer-name { font-size: 1.2em; font-weight: 700; }
+  .group-badge {
+    display: inline-block;
+    font-size: 0.72em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #fff;
+    width: fit-content;
+    margin: 4px 0;
+  }
+  .g-乃木坂46 .group-badge { background: var(--nogizaka); }
+  .g-櫻坂46 .group-badge { background: var(--sakurazaka); }
+  .g-日向坂46 .group-badge { background: var(--hinatazaka); }
+  .meta { font-size: 0.8em; color: var(--muted); }
+
+  .answer-age {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .answer-age .age-num { font-size: 3.2em; font-weight: 800; line-height: 1; }
+  .answer-age .age-unit { font-size: 0.9em; color: var(--muted); }
+
+  .hint, .answer-notfound {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 18px;
+    font-size: 0.9em;
+  }
+
+  footer {
+    width: 100%;
+    max-width: 560px;
+    margin: 20px auto 30px;
+    padding: 14px 18px;
+    font-size: 0.72em;
+    color: var(--muted);
+    line-height: 1.6;
+    background: #fff;
+    border-radius: 10px;
+  }
+  footer code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎤 アイドル年齢チェッカー</h1>
+  <p>名前を入力すると年齢がわかります</p>
+</header>
+
+<main>
+  <div class="search-box">
+    <input type="text" id="search" placeholder="アイドルの名前を入力…" list="idolNames" autocomplete="off" autofocus>
+    <datalist id="idolNames"></datalist>
+  </div>
+
+  <div class="answer" id="answer"></div>
+</main>
+
+<footer>
+  ⚠️ 収録している生年月日データは作成時点の一般公開情報をもとにしたサンプルです。メンバーの卒業・加入や誤りが含まれる可能性があるため、正確な情報は各グループの公式サイト等でご確認ください。<br>
+  データを追加・修正したい場合は、このファイル内の <code>const IDOLS = [...]</code> の配列を編集してください（<code>name</code> / <code>group</code> / <code>birthdate</code> の3項目だけで1人分です）。
+</footer>
+
+<script>
+  // ------------------------------------------------------------
+  // データ（ここを編集すれば自由にメンバーを追加・修正できます）
+  // birthdate は "YYYY-MM-DD" 形式
+  // ------------------------------------------------------------
+  const IDOLS = [
+    // 乃木坂46
+    { name: "賀喜遥香", group: "乃木坂46", birthdate: "1999-11-29" },
+    { name: "中村麗乃", group: "乃木坂46", birthdate: "2000-09-16" },
+    { name: "松尾美佑", group: "乃木坂46", birthdate: "2000-09-29" },
+    { name: "弓木奈於", group: "乃木坂46", birthdate: "2000-12-30" },
+    { name: "遠藤さくら", group: "乃木坂46", birthdate: "2001-03-09" },
+    { name: "早川聖来", group: "乃木坂46", birthdate: "2001-08-29" },
+    { name: "筒井あやめ", group: "乃木坂46", birthdate: "2001-08-13" },
+    { name: "林瑠奈", group: "乃木坂46", birthdate: "2001-12-06" },
+    { name: "大園玲", group: "乃木坂46", birthdate: "2004-01-24" },
+    { name: "五百城茉央", group: "乃木坂46", birthdate: "2004-09-06" },
+    { name: "池田瑛紗", group: "乃木坂46", birthdate: "2004-11-12" },
+    { name: "小川彩", group: "乃木坂46", birthdate: "2005-04-20" },
+    { name: "中西アルノ", group: "乃木坂46", birthdate: "2005-06-21" },
+    { name: "一ノ瀬美空", group: "乃木坂46", birthdate: "2005-01-08" },
+    { name: "井上和", group: "乃木坂46", birthdate: "2006-08-22" },
+    { name: "菅原咲月", group: "乃木坂46", birthdate: "2006-08-25" },
+
+    // 櫻坂46
+    { name: "幸阪茉里乃", group: "櫻坂46", birthdate: "2000-11-03" },
+    { name: "大沼晶保", group: "櫻坂46", birthdate: "2000-04-14" },
+    { name: "関有美子", group: "櫻坂46", birthdate: "2000-11-25" },
+    { name: "石森虹花", group: "櫻坂46", birthdate: "2001-11-01" },
+    { name: "井上梨名", group: "櫻坂46", birthdate: "2003-01-27" },
+    { name: "村山美羽", group: "櫻坂46", birthdate: "2003-09-06" },
+    { name: "森田ひかる", group: "櫻坂46", birthdate: "2003-08-11" },
+    { name: "藤吉夏鈴", group: "櫻坂46", birthdate: "2003-12-27" },
+    { name: "武元唯衣", group: "櫻坂46", birthdate: "2002-08-01" },
+    { name: "遠藤光莉", group: "櫻坂46", birthdate: "2004-04-24" },
+    { name: "山﨑天", group: "櫻坂46", birthdate: "2004-10-01" },
+    { name: "増本綺良", group: "櫻坂46", birthdate: "2004-11-20" },
+    { name: "小田倉麗奈", group: "櫻坂46", birthdate: "2005-03-27" },
+
+    // 日向坂46
+    { name: "佐々木久美", group: "日向坂46", birthdate: "1997-06-08" },
+    { name: "加藤史帆", group: "日向坂46", birthdate: "1997-08-05" },
+    { name: "佐々木美玲", group: "日向坂46", birthdate: "2000-01-25" },
+    { name: "松田好花", group: "日向坂46", birthdate: "2000-08-01" },
+    { name: "丹生明里", group: "日向坂46", birthdate: "2001-10-01" },
+    { name: "東村芽依", group: "日向坂46", birthdate: "2001-10-22" },
+    { name: "河田陽菜", group: "日向坂46", birthdate: "2001-04-23" },
+    { name: "富田鈴花", group: "日向坂46", birthdate: "2001-08-13" },
+    { name: "金村美玖", group: "日向坂46", birthdate: "2003-02-15" },
+    { name: "濱岸ひより", group: "日向坂46", birthdate: "2003-01-01" },
+    { name: "竹内希来里", group: "日向坂46", birthdate: "2003-06-24" },
+    { name: "森本茉莉", group: "日向坂46", birthdate: "2004-07-27" },
+    { name: "上村ひなの", group: "日向坂46", birthdate: "2004-04-01" },
+    { name: "髙橋未来虹", group: "日向坂46", birthdate: "2005-03-05" },
+    { name: "山口陽世", group: "日向坂46", birthdate: "2005-11-21" },
+  ];
+
+  // ------------------------------------------------------------
+  // ロジック
+  // ------------------------------------------------------------
+  function calcAge(birthdate, today) {
+    const b = new Date(birthdate + "T00:00:00");
+    let age = today.getFullYear() - b.getFullYear();
+    const hasHadBirthdayThisYear =
+      (today.getMonth() > b.getMonth()) ||
+      (today.getMonth() === b.getMonth() && today.getDate() >= b.getDate());
+    if (!hasHadBirthdayThisYear) age--;
+    return age;
+  }
+
+  function daysUntilNextBirthday(birthdate, today) {
+    const b = new Date(birthdate + "T00:00:00");
+    const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    let next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+    if (next < t0) next = new Date(today.getFullYear() + 1, b.getMonth(), b.getDate());
+    return Math.round((next - t0) / (1000 * 60 * 60 * 24));
+  }
+
+  function initials(name) {
+    return name.trim().charAt(0);
+  }
+
+  const answerEl = document.getElementById("answer");
+  const nameListEl = document.getElementById("idolNames");
+  const searchEl = document.getElementById("search");
+
+  // 入力補完（データリスト）に全メンバー名を登録
+  nameListEl.innerHTML = IDOLS.map(i => `<option value="${i.name}">`).join("");
+
+  function render() {
+    const query = searchEl.value.trim();
+    const today = new Date();
+
+    if (!query) {
+      answerEl.innerHTML = `<div class="hint">上の入力欄にアイドルの名前を入力してください。</div>`;
+      return;
+    }
+
+    const matches = IDOLS
+      .map(idol => ({
+        ...idol,
+        age: calcAge(idol.birthdate, today),
+        daysUntil: daysUntilNextBirthday(idol.birthdate, today),
+      }))
+      .filter(i => i.name.includes(query));
+
+    if (matches.length === 0) {
+      answerEl.innerHTML = `<div class="answer-notfound">「${query}」に一致するメンバーが見つかりませんでした。</div>`;
+      return;
+    }
+
+    answerEl.innerHTML = matches.map(i => `
+      <div class="answer-card g-${i.group}">
+        <div class="answer-avatar">${initials(i.name)}</div>
+        <div class="answer-info">
+          <div class="answer-name">${i.name}</div>
+          <div class="group-badge">${i.group}</div>
+          <div class="meta">誕生日: ${i.birthdate.replace(/-/g, "/")} ／ ${i.daysUntil === 0 ? "🎉 本日誕生日！" : `誕生日まであと ${i.daysUntil} 日`}</div>
+        </div>
+        <div class="answer-age">
+          <span class="age-num">${i.age}</span>
+          <span class="age-unit">歳</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  searchEl.addEventListener("input", render);
+
+  render();
+</script>
+</body>
+</html>
