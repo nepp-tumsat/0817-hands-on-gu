@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J-POPアイドル年齢チェッカー</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #1a1d24;
+    --accent: #ff6fa8;
+    --text: #f2f2f5;
+    --muted: #9aa0ac;
+    --border: #2a2e37;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .sub {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 24px;
+  }
+  form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 1rem;
+  }
+  input[type="text"]:focus {
+    outline: 2px solid var(--accent);
+  }
+  button {
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #1a0d13;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    display: none;
+    gap: 16px;
+    align-items: center;
+  }
+  .card.visible { display: flex; }
+  .card img {
+    width: 88px;
+    height: 88px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: #333;
+    flex-shrink: 0;
+  }
+  .info h2 {
+    margin: 0 0 6px 0;
+    font-size: 1.15rem;
+  }
+  .age {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .age span {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text);
+    margin-left: 4px;
+  }
+  .birthdate {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 6px;
+  }
+  .message {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    min-height: 24px;
+  }
+  .message.error {
+    color: #ff8080;
+  }
+  .candidates {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .candidates.visible { display: flex; }
+  .candidates .hint {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+  }
+  .candidate-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-weight: 400;
+    font-size: 0.95rem;
+  }
+  .candidate-btn:hover {
+    border-color: var(--accent);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>J-POPアイドル年齢チェッカー</h1>
+  <p class="sub">アイドルの名前を入力すると、現在の年齢がすぐわかります</p>
+
+  <form id="search-form">
+    <input type="text" id="name-input" placeholder="例: 〇〇 〇〇" autocomplete="off" required>
+    <button type="submit" id="search-btn">検索</button>
+  </form>
+
+  <p class="message" id="message"></p>
+
+  <div class="candidates" id="candidates">
+    <p class="hint">候補が複数見つかりました。該当する人を選んでください。</p>
+  </div>
+
+  <div class="card" id="result-card">
+    <img id="result-img" src="" alt="">
+    <div class="info">
+      <h2 id="result-name"></h2>
+      <div class="age" id="result-age"></div>
+      <div class="birthdate" id="result-birthdate"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WIKI_API = "https://ja.wikipedia.org/w/api.php";
+const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
+
+const form = document.getElementById("search-form");
+const input = document.getElementById("name-input");
+const button = document.getElementById("search-btn");
+const messageEl = document.getElementById("message");
+const card = document.getElementById("result-card");
+const imgEl = document.getElementById("result-img");
+const nameEl = document.getElementById("result-name");
+const ageEl = document.getElementById("result-age");
+const birthdateEl = document.getElementById("result-birthdate");
+const candidatesEl = document.getElementById("candidates");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const query = input.value.trim();
+  if (!query) return;
+  await search(query);
+});
+
+async function search(query) {
+  setLoading(true);
+  card.classList.remove("visible");
+  hideCandidates();
+  setMessage("検索中...");
+
+  try {
+    const exactTitle = await findExactTitle(query);
+    if (exactTitle && (await fetchAndShowByTitle(exactTitle, { silent: true }))) {
+      return;
+    }
+
+    let candidates = await findCandidateTitles(query);
+    candidates = candidates.filter((t) => t !== exactTitle);
+
+    if (candidates.length === 0) {
+      setMessage(`「${query}」の情報が見つかりませんでした。`, true);
+      return;
+    }
+    if (candidates.length === 1) {
+      await fetchAndShowByTitle(candidates[0]);
+      return;
+    }
+
+    showCandidates(candidates);
+    setMessage("");
+  } catch (err) {
+    console.error(err);
+    setMessage("取得中にエラーが発生しました。時間をおいて再度お試しください。", true);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function fetchAndShowByTitle(title, opts = {}) {
+  const silent = opts.silent || false;
+  setLoading(true);
+  if (!silent) setMessage("検索中...");
+  try {
+    const { qid, thumbnail } = await getPageDetails(title);
+    if (!qid) {
+      if (!silent) setMessage(`「${title}」の生年月日データが見つかりませんでした。`, true);
+      return false;
+    }
+
+    const entity = await getWikidataEntity(qid);
+    const birth = extractBirthDate(entity);
+    if (!birth) {
+      if (!silent) setMessage(`「${title}」の生年月日データが見つかりませんでした。`, true);
+      return false;
+    }
+
+    const label = entity.labels && entity.labels.ja ? entity.labels.ja.value : title;
+    hideCandidates();
+    showResult(label, thumbnail, birth);
+    setMessage("");
+    return true;
+  } catch (err) {
+    console.error(err);
+    if (!silent) setMessage("取得中にエラーが発生しました。時間をおいて再度お試しください。", true);
+    return false;
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function findCandidateTitles(query) {
+  const [prefixTitles, textTitles] = await Promise.all([
+    fetchOpenSearchTitles(query),
+    fetchFullTextTitles(query),
+  ]);
+
+  const merged = [...prefixTitles];
+  for (const title of textTitles) {
+    if (!merged.includes(title)) merged.push(title);
+  }
+  return merged.slice(0, 8);
+}
+
+async function fetchOpenSearchTitles(query) {
+  const url = `${WIKI_API}?action=opensearch&search=${encodeURIComponent(query)}&limit=8&namespace=0&format=json&origin=*`;
+  const res = await fetch(url);
+  const data = await res.json();
+  return data[1] || [];
+}
+
+async function fetchFullTextTitles(query) {
+  const url = `${WIKI_API}?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=5&format=json&origin=*`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const hits = data.query && data.query.search;
+  return hits ? hits.map((h) => h.title) : [];
+}
+
+async function findExactTitle(query) {
+  const url = `${WIKI_API}?action=query&titles=${encodeURIComponent(query)}&redirects=1&format=json&origin=*`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const pages = data.query && data.query.pages;
+  if (!pages) return null;
+  const page = Object.values(pages)[0];
+  if (!page || page.missing !== undefined) return null;
+  return page.title;
+}
+
+async function getPageDetails(title) {
+  const url = `${WIKI_API}?action=query&titles=${encodeURIComponent(title)}&prop=pageprops|pageimages&piprop=thumbnail&pithumbsize=300&format=json&origin=*`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const pages = data.query && data.query.pages;
+  if (!pages) return {};
+  const page = Object.values(pages)[0];
+  const qid = page.pageprops && page.pageprops.wikibase_item;
+  const thumbnail = page.thumbnail && page.thumbnail.source;
+  return { qid, thumbnail };
+}
+
+async function getWikidataEntity(qid) {
+  const url = `${WIKIDATA_API}?action=wbgetentities&ids=${qid}&props=claims|labels&languages=ja&format=json&origin=*`;
+  const res = await fetch(url);
+  const data = await res.json();
+  return data.entities[qid];
+}
+
+function extractBirthDate(entity) {
+  const claims = entity.claims && entity.claims.P569;
+  if (!claims || claims.length === 0) return null;
+  const snak = claims[0].mainsnak;
+  if (!snak || !snak.datavalue) return null;
+  const time = snak.datavalue.value.time; // e.g. "+1998-05-12T00:00:00Z"
+  const match = time.match(/^([+-])(\d+)-(\d{2})-(\d{2})T/);
+  if (!match) return null;
+  const year = parseInt(match[2], 10);
+  const month = parseInt(match[3], 10);
+  const day = parseInt(match[4], 10);
+  if (month === 0 || day === 0) return null; // precision too low
+  return { year, month, day };
+}
+
+function calculateAge(birth) {
+  const today = new Date();
+  let age = today.getFullYear() - birth.year;
+  const hasHadBirthdayThisYear =
+    today.getMonth() + 1 > birth.month ||
+    (today.getMonth() + 1 === birth.month && today.getDate() >= birth.day);
+  if (!hasHadBirthdayThisYear) age -= 1;
+  return age;
+}
+
+function showResult(name, thumbnail, birth) {
+  nameEl.textContent = name;
+  const age = calculateAge(birth);
+  ageEl.innerHTML = `${age}<span>歳</span>`;
+  birthdateEl.textContent = `生年月日: ${birth.year}年${birth.month}月${birth.day}日`;
+  imgEl.src = thumbnail || "";
+  imgEl.alt = name;
+  card.classList.add("visible");
+}
+
+function showCandidates(titles) {
+  candidatesEl.innerHTML = '<p class="hint">候補が複数見つかりました。該当する人を選んでください。</p>';
+  for (const title of titles) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "candidate-btn";
+    btn.textContent = title;
+    btn.addEventListener("click", () => fetchAndShowByTitle(title));
+    candidatesEl.appendChild(btn);
+  }
+  candidatesEl.classList.add("visible");
+}
+
+function hideCandidates() {
+  candidatesEl.classList.remove("visible");
+  candidatesEl.innerHTML = "";
+}
+
+function setMessage(text, isError = false) {
+  messageEl.textContent = text;
+  messageEl.classList.toggle("error", isError);
+}
+
+function setLoading(isLoading) {
+  button.disabled = isLoading;
+  input.disabled = isLoading;
+}
+</script>
+</body>
+</html>
