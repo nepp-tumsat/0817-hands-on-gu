@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>女性K-POPアイドル年齢チェッカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0b1a;
+    --bg-card: #1c1530;
+    --bg-card-hover: #241b3d;
+    --accent: #ff5fa2;
+    --accent2: #7c5cff;
+    --text: #f2eefc;
+    --text-dim: #b3a9cc;
+    --border: #35294f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "M PLUS Rounded 1c", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Arial, sans-serif;
+    background: radial-gradient(circle at top, #1a1230 0%, #0f0b1a 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+  header {
+    text-align: center;
+    padding: 40px 20px 20px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 800;
+  }
+  header p {
+    color: var(--text-dim);
+    margin-top: 8px;
+    font-size: 0.95rem;
+  }
+  .controls {
+    max-width: 900px;
+    margin: 0 auto 24px;
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+  }
+  .controls input, .controls select {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 1rem;
+    outline: none;
+  }
+  .controls input {
+    flex: 1 1 280px;
+  }
+  .controls input:focus, .controls select:focus {
+    border-color: var(--accent);
+  }
+  .stats {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+  }
+  #grid {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .decade-section {
+    margin-bottom: 28px;
+  }
+  .decade-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text);
+    border-left: 4px solid var(--accent);
+    padding-left: 10px;
+    margin: 0 0 14px;
+  }
+  .decade-title .count {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    background: var(--bg-card-hover);
+    border-color: var(--accent2);
+  }
+  .card .avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 2px var(--border);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .card .avatar svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .card .name {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .card .group {
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .card .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    padding: 3px 0;
+    border-top: 1px solid var(--border);
+  }
+  .card .row:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+  .card .row span:last-child {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .card .age-big {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  #empty {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 60px 20px;
+    display: none;
+  }
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    margin-top: 40px;
+    padding: 0 20px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>女性K-POP アイドル年齢チェッカー</h1>
+  <p>KiiiKiiiを筆頭に、女性K-POPグループのメンバーの年齢がすぐわかります</p>
+</header>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="名前 or グループで検索(例: Jimin, NewJeans, 지민)">
+  <select id="groupFilter"><option value="">全グループ</option></select>
+  <select id="sortBy">
+    <option value="default">おすすめ順</option>
+    <option value="ageAsc">年齢が若い順</option>
+    <option value="ageDesc">年齢が上の順</option>
+    <option value="group">グループ順</option>
+    <option value="name">名前順</option>
+    <option value="decade">年代別(10代・20代…)</option>
+  </select>
+  <label class="fav-toggle">
+    <input type="checkbox" id="favOnly">
+    ★お気に入りのみ
+  </label>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div id="grid"></div>
+<div id="empty">該当するアイドルが見つかりませんでした。</div>
+
+<footer>
+  生年月日は公開されているプロフィール情報を基にしています。デビュー・脱退状況やデータの正確性は変動する可能性があるため、正式な情報は公式プロフィールをご確認ください。<br>
+  年齢は「満年齢(国際基準)」で計算しています。
+</footer>
+
+<script>
+// name, nameKr, group, birth: YYYY-MM-DD
+const idols = [
+  // KiiiKiii
+  {name:"Jiyu", nameKr:"서지유", group:"KiiiKiii", birth:"2006-05-14"},
+  {name:"Leesol", nameKr:"이수민", group:"KiiiKiii", birth:"2005-09-18"},
+  {name:"Sui", nameKr:"이수빈", group:"KiiiKiii", birth:"2006-04-10"},
+  {name:"Haum", nameKr:"곽하음", group:"KiiiKiii", birth:"2006-11-14"},
+  {name:"Kya", nameKr:"박지우", group:"KiiiKiii", birth:"2010-12-18"},
+  // BLACKPINK
+  {name:"Jisoo", nameKr:"김지수", group:"BLACKPINK", birth:"1995-01-03"},
+  {name:"Jennie", nameKr:"김제니", group:"BLACKPINK", birth:"1996-01-16"},
+  {name:"Rosé", nameKr:"박채영", group:"BLACKPINK", birth:"1997-02-11"},
+  {name:"Lisa", nameKr:"라리사", group:"BLACKPINK", birth:"1997-03-27"},
+  // TWICE
+  {name:"Nayeon", nameKr:"임나연", group:"TWICE", birth:"1995-09-22"},
+  {name:"Jeongyeon", nameKr:"유정연", group:"TWICE", birth:"1996-11-01"},
+  {name:"Momo", nameKr:"모모", group:"TWICE", birth:"1996-11-09"},
+  {name:"Sana", nameKr:"사나", group:"TWICE", birth:"1996-12-29"},
+  {name:"Jihyo", nameKr:"박지효", group:"TWICE", birth:"1997-02-01"},
+  {name:"Mina", nameKr:"미나", group:"TWICE", birth:"1997-03-24"},
+  {name:"Dahyun", nameKr:"김다현", group:"TWICE", birth:"1998-05-28"},
+  {name:"Chaeyoung", nameKr:"손채영", group:"TWICE", birth:"1999-04-23"},
+  {name:"Tzuyu", nameKr:"저우쯔위", group:"TWICE", birth:"1999-06-14"},
+  // ITZY
+  {name:"Yeji", nameKr:"황예지", group:"ITZY", birth:"2000-05-26"},
+  {name:"Lia", nameKr:"최지수", group:"ITZY", birth:"2000-07-21"},
+  {name:"Ryujin", nameKr:"신류진", group:"ITZY", birth:"2001-04-17"},
+  {name:"Chaeryeong", nameKr:"이채령", group:"ITZY", birth:"2001-06-05"},
+  {name:"Yuna", nameKr:"신유나", group:"ITZY", birth:"2003-12-09"},
+  // (G)I-DLE
+  {name:"Miyeon", nameKr:"조미연", group:"(G)I-DLE", birth:"1997-01-31"},
+  {name:"Minnie", nameKr:"니콜라 민니", group:"(G)I-DLE", birth:"1997-10-23"},
+  {name:"Soyeon", nameKr:"전소연", group:"(G)I-DLE", birth:"1998-08-26"},
+  {name:"Yuqi", nameKr:"송이기", group:"(G)I-DLE", birth:"1999-09-23"},
+  {name:"Shuhua", nameKr:"우수화", group:"(G)I-DLE", birth:"2000-02-15"},
+  // NewJeans
+  {name:"Minji", nameKr:"민지", group:"NewJeans", birth:"2004-05-07"},
+  {name:"Hanni", nameKr:"하니", group:"NewJeans", birth:"2004-10-06"},
+  {name:"Danielle", nameKr:"다니엘", group:"NewJeans", birth:"2005-04-11"},
+  {name:"Haerin", nameKr:"해린", group:"NewJeans", birth:"2006-05-15"},
+  {name:"Hyein", nameKr:"혜인", group:"NewJeans", birth:"2008-04-21"},
+  // LE SSERAFIM
+  {name:"Sakura", nameKr:"사쿠라", group:"LE SSERAFIM", birth:"1998-03-19"},
+  {name:"Chaewon", nameKr:"김채원", group:"LE SSERAFIM", birth:"2000-08-01"},
+  {name:"Yunjin", nameKr:"허윤진", group:"LE SSERAFIM", birth:"2001-10-08"},
+  {name:"Kazuha", nameKr:"카즈하", group:"LE SSERAFIM", birth:"2003-08-09"},
+  {name:"Eunchae", nameKr:"홍은채", group:"LE SSERAFIM", birth:"2006-05-10"},
+  // IVE
+  {name:"Yujin", nameKr:"안유진", group:"IVE", birth:"2003-09-19"},
+  {name:"Gaeul", nameKr:"이가을", group:"IVE", birth:"2002-11-24"},
+  {name:"Rei", nameKr:"레이", group:"IVE", birth:"2004-02-01"},
+  {name:"Wonyoung", nameKr:"장원영", group:"IVE", birth:"2004-08-31"},
+  {name:"Liz", nameKr:"이서", group:"IVE", birth:"2004-11-21"},
+  {name:"Leeseo", nameKr:"김리세", group:"IVE", birth:"2007-01-21"},
+  // aespa
+  {name:"Karina", nameKr:"유지민", group:"aespa", birth:"2000-04-11"},
+  {name:"Giselle", nameKr:"우치나가 아엘", group:"aespa", birth:"2000-10-30"},
+  {name:"Winter", nameKr:"김민정", group:"aespa", birth:"2001-01-01"},
+  {name:"Ningning", nameKr:"닝닝", group:"aespa", birth:"2002-10-23"},
+  // Red Velvet
+  {name:"Irene", nameKr:"배주현", group:"Red Velvet", birth:"1991-03-29"},
+  {name:"Seulgi", nameKr:"강슬기", group:"Red Velvet", birth:"1994-02-10"},
+  {name:"Wendy", nameKr:"손승완", group:"Red Velvet", birth:"1994-02-21"},
+  {name:"Joy", nameKr:"박수영", group:"Red Velvet", birth:"1996-09-03"},
+  {name:"Yeri", nameKr:"김예림", group:"Red Velvet", birth:"1999-03-05"},
+  // Girls' Generation
+  {name:"Taeyeon", nameKr:"김태연", group:"Girls' Generation", birth:"1989-03-09"},
+  {name:"Sunny", nameKr:"이순규", group:"Girls' Generation", birth:"1989-05-15"},
+  {name:"Tiffany", nameKr:"황미영", group:"Girls' Generation", birth:"1989-08-01"},
+  {name:"Hyoyeon", nameKr:"김효연", group:"Girls' Generation", birth:"1989-09-22"},
+  {name:"Yuri", nameKr:"권유리", group:"Girls' Generation", birth:"1989-12-05"},
+  {name:"Sooyoung", nameKr:"최수영", group:"Girls' Generation", birth:"1990-02-10"},
+  {name:"Yoona", nameKr:"임윤아", group:"Girls' Generation", birth:"1990-05-30"},
+  {name:"Seohyun", nameKr:"서주현", group:"Girls' Generation", birth:"1991-06-28"},
+];
+
+function calcAge(birthStr, today) {
+  const birth = new Date(birthStr + "T00:00:00");
+  let age = today.getFullYear() - birth.getFullYear();
+  const hasHadBirthdayThisYear =
+    (today.getMonth() > birth.getMonth()) ||
+    (today.getMonth() === birth.getMonth() && today.getDate() >= birth.getDate());
+  if (!hasHadBirthdayThisYear) age--;
+
+  // 연나이(year age): still commonly used casually in the entertainment industry
+  const yearAge = today.getFullYear() - birth.getFullYear() + 1;
+
+  // days until next birthday
+  let nextBirthday = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+  if (nextBirthday < today) nextBirthday.setFullYear(nextBirthday.getFullYear() + 1);
+  const msPerDay = 1000 * 60 * 60 * 24;
+  const daysUntil = Math.ceil((nextBirthday - today) / msPerDay);
+
+  return { age, yearAge, daysUntil };
+}
+
+function formatDate(birthStr) {
+  const [y, m, d] = birthStr.split("-");
+  return `${y}/${m}/${d}`;
+}
+
+function decadeLabel(age) {
+  return `${Math.floor(age / 10) * 10}代`;
+}
+
+const GROUP_COLORS = {
+  "KiiiKiii": "#ff6fa5",
+  "BLACKPINK": "#ff2e63",
+  "TWICE": "#ff9f1c",
+  "ITZY": "#d7263d",
+  "(G)I-DLE": "#7b2ff7",
+  "NewJeans": "#8ecae6",
+  "LE SSERAFIM": "#06d6a0",
+  "IVE": "#ffd166",
+  "aespa": "#00d4c8",
+  "Red Velvet": "#ef476f",
+  "Girls' Generation": "#b185db",
+};
+
+function hashCode(str) {
+  let h = 0;
+  for (let k = 0; k < str.length; k++) h = (h * 31 + str.charCodeAt(k)) >>> 0;
+  return h;
+}
+
+function buildAvatarSVG(i) {
+  const h = hashCode(i.name + i.group);
+  const hairColor = GROUP_COLORS[i.group] || "#c9a0dc";
+  const skin = (h % 2 === 0) ? "#ffe0c2" : "#f2c396";
+  const style = h % 5;
+
+  let hair = "";
+  if (style === 0) {
+    // short bob
+    hair = `<path d="M9,27 Q9,3 32,3 Q55,3 55,27 L55,31 Q44,19 32,19 Q20,19 9,31 Z" fill="${hairColor}"/>`;
+  } else if (style === 1) {
+    // long hair past shoulders
+    hair = `<path d="M7,56 Q2,8 32,5 Q62,8 57,56 L48,56 Q51,23 32,19 Q13,23 16,56 Z" fill="${hairColor}"/>`;
+  } else if (style === 2) {
+    // side ponytail
+    hair = `<path d="M9,27 Q9,3 32,3 Q55,3 55,27 L55,29 Q44,17 32,17 Q20,17 9,29 Z" fill="${hairColor}"/>
+            <path d="M52,26 Q64,30 59,50 Q54,45 49,29 Z" fill="${hairColor}"/>`;
+  } else if (style === 3) {
+    // twin tails
+    hair = `<path d="M9,27 Q9,3 32,3 Q55,3 55,27 L55,29 Q44,17 32,17 Q20,17 9,29 Z" fill="${hairColor}"/>
+            <ellipse cx="7" cy="40" rx="6" ry="13" fill="${hairColor}"/>
+            <ellipse cx="57" cy="40" rx="6" ry="13" fill="${hairColor}"/>`;
+  } else {
+    // fringe / bangs
+    hair = `<path d="M8,29 Q8,2 32,2 Q56,2 56,29 L56,20 Q44,25 32,15 Q20,25 8,20 Z" fill="${hairColor}"/>`;
+  }
+
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="32" cy="35" r="20" fill="${skin}"/>
+    ${hair}
+    <ellipse cx="24" cy="35" rx="2.4" ry="3" fill="#3a2e2e"/>
+    <ellipse cx="40" cy="35" rx="2.4" ry="3" fill="#3a2e2e"/>
+    <ellipse cx="22" cy="43" rx="3.5" ry="2" fill="#ff9db3" opacity="0.55"/>
+    <ellipse cx="42" cy="43" rx="3.5" ry="2" fill="#ff9db3" opacity="0.55"/>
+    <path d="M27,47 Q32,51 37,47" stroke="#8a5a45" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function buildCard(i) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="avatar">${buildAvatarSVG(i)}</div>
+    <div class="name">${i.name}</div>
+    <div class="group">${i.group}</div>
+    <div class="row"><span>満年齢</span><span class="age-big">${i.age}歳</span></div>
+    <div class="row"><span>年나이(연나이)</span><span>${i.yearAge}歳</span></div>
+    <div class="row"><span>生年月日</span><span>${formatDate(i.birth)}</span></div>
+    <div class="row"><span>次の誕生日まで</span><span>${i.daysUntil === 0 ? "🎉今日!" : i.daysUntil + "日"}</span></div>
+  `;
+  return card;
+}
+
+const today = new Date();
+today.setHours(0,0,0,0);
+
+const enriched = idols.map(i => ({ ...i, ...calcAge(i.birth, today) }));
+
+const groupFilterEl = document.getElementById("groupFilter");
+const groups = [...new Set(enriched.map(i => i.group))];
+groups.forEach(g => {
+  const opt = document.createElement("option");
+  opt.value = g;
+  opt.textContent = g;
+  groupFilterEl.appendChild(opt);
+});
+
+const searchEl = document.getElementById("search");
+const sortEl = document.getElementById("sortBy");
+const gridEl = document.getElementById("grid");
+const emptyEl = document.getElementById("empty");
+const statsEl = document.getElementById("stats");
+
+function render() {
+  const q = searchEl.value.trim().toLowerCase();
+  const g = groupFilterEl.value;
+  const sortBy = sortEl.value;
+
+  let list = enriched.filter(i => {
+    const matchesQuery = !q ||
+      i.name.toLowerCase().includes(q) ||
+      i.nameKr.includes(q) ||
+      i.group.toLowerCase().includes(q);
+    const matchesGroup = !g || i.group === g;
+    return matchesQuery && matchesGroup;
+  });
+
+  if (sortBy !== "decade") {
+    list = list.slice().sort((a, b) => {
+      if (sortBy === "default") return 0;
+      if (sortBy === "ageAsc") return a.age - b.age || a.name.localeCompare(b.name);
+      if (sortBy === "ageDesc") return b.age - a.age || a.name.localeCompare(b.name);
+      if (sortBy === "group") return a.group.localeCompare(b.group) || a.age - b.age;
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      return 0;
+    });
+  }
+
+  gridEl.innerHTML = "";
+  emptyEl.style.display = list.length ? "none" : "block";
+  statsEl.textContent = `${list.length}件 / 全${enriched.length}件`;
+
+  if (sortBy === "decade") {
+    const sorted = list.slice().sort((a, b) => a.age - b.age || a.name.localeCompare(b.name));
+    const buckets = new Map();
+    sorted.forEach(i => {
+      const label = decadeLabel(i.age);
+      if (!buckets.has(label)) buckets.set(label, []);
+      buckets.get(label).push(i);
+    });
+    const labels = [...buckets.keys()].sort((a, b) => parseInt(a) - parseInt(b));
+    labels.forEach(label => {
+      const members = buckets.get(label);
+      const section = document.createElement("div");
+      section.className = "decade-section";
+      const title = document.createElement("div");
+      title.className = "decade-title";
+      title.innerHTML = `${label} <span class="count">${members.length}人</span>`;
+      const cardsGrid = document.createElement("div");
+      cardsGrid.className = "cards-grid";
+      members.forEach(i => cardsGrid.appendChild(buildCard(i)));
+      section.appendChild(title);
+      section.appendChild(cardsGrid);
+      gridEl.appendChild(section);
+    });
+  } else {
+    const cardsGrid = document.createElement("div");
+    cardsGrid.className = "cards-grid";
+    list.forEach(i => cardsGrid.appendChild(buildCard(i)));
+    gridEl.appendChild(cardsGrid);
+  }
+}
+
+searchEl.addEventListener("input", render);
+groupFilterEl.addEventListener("change", render);
+sortEl.addEventListener("change", render);
+
+render();
+</script>
+
+</body>
+</html>
