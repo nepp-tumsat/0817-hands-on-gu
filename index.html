@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K-POP男性アイドル年齢チェッカー</title>
+<style>
+  :root {
+    --bg: #0f0e17;
+    --bg-card: #1b1a29;
+    --bg-card-hover: #242238;
+    --accent: #ff5cb3;
+    --accent2: #7c5cff;
+    --text: #f2f2f7;
+    --text-dim: #a2a0b5;
+    --border: #2e2c42;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 20% 0%, #241f3a 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+  header {
+    text-align: center;
+    padding: 40px 20px 24px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 800;
+  }
+  header p {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+  }
+  .controls {
+    max-width: 960px;
+    margin: 24px auto;
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+  }
+  .controls input[type="text"],
+  .controls select {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  .controls input[type="text"] {
+    flex: 1 1 260px;
+    max-width: 320px;
+  }
+  .controls input[type="text"]:focus,
+  .controls select:focus {
+    border-color: var(--accent);
+  }
+  .today {
+    max-width: 960px;
+    margin: 0 auto 8px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    padding: 0 20px;
+  }
+  .grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    transition: transform .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--accent2);
+    transform: translateY(-2px);
+  }
+  .card .group {
+    font-size: 0.72rem;
+    letter-spacing: .04em;
+    color: var(--accent2);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .card .name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 4px 0 10px;
+  }
+  .card .age-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .card .age {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .card .age-unit {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+  .card .birthday {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+  .card .countdown {
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    border-top: 1px dashed var(--border);
+    padding-top: 8px;
+  }
+  .card .countdown b { color: var(--text); }
+  .empty {
+    text-align: center;
+    color: var(--text-dim);
+    margin-top: 60px;
+    font-size: 0.95rem;
+  }
+  .count {
+    max-width: 960px;
+    margin: 0 auto 16px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    padding: 0 20px;
+  }
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    margin-top: 40px;
+    padding: 0 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>K-POP男性アイドル年齢チェッカー</h1>
+  <p>推しの年齢が今すぐわかる</p>
+</header>
+
+<div class="today" id="todayLabel"></div>
+
+<div class="controls">
+  <input type="text" id="searchInput" placeholder="名前・グループで検索">
+  <select id="groupSelect"></select>
+  <select id="sortSelect">
+    <option value="ageAsc">年齢が若い順</option>
+    <option value="ageDesc">年齢が高い順</option>
+    <option value="birthdaySoon">誕生日が近い順</option>
+    <option value="nameAsc">名前順</option>
+    <option value="groupAsc">グループ順</option>
+  </select>
+</div>
+
+<div class="count" id="countLabel"></div>
+
+<div class="grid" id="grid"></div>
+<div class="empty" id="emptyMsg" style="display:none;">該当するアイドルが見つかりませんでした。</div>
+
+<footer>
+  年齢は満年齢（国際基準）で計算しています。生年月日は公開情報を基にしていますが、誤りがあれば修正してください。
+</footer>
+
+<script>
+const idols = [
+  // BTS
+  { name: "RM (キム・ナムジュン)", group: "BTS", birth: "1994-09-12" },
+  { name: "ジン (キム・ソクジン)", group: "BTS", birth: "1992-12-04" },
+  { name: "シュガ (ミン・ユンギ)", group: "BTS", birth: "1993-03-09" },
+  { name: "ジェイホープ (チョン・ホソク)", group: "BTS", birth: "1994-02-18" },
+  { name: "ジミン (パク・ジミン)", group: "BTS", birth: "1995-10-13" },
+  { name: "V (キム・テヒョン)", group: "BTS", birth: "1995-12-30" },
+  { name: "ジョングク (チョン・ジョングク)", group: "BTS", birth: "1997-09-01" },
+  // EXO
+  { name: "シウミン", group: "EXO", birth: "1990-03-26" },
+  { name: "スホ", group: "EXO", birth: "1991-05-22" },
+  { name: "レイ", group: "EXO", birth: "1991-10-07" },
+  { name: "ベクヒョン", group: "EXO", birth: "1992-05-06" },
+  { name: "チェン", group: "EXO", birth: "1992-09-21" },
+  { name: "チャンヨル", group: "EXO", birth: "1992-11-27" },
+  { name: "D.O.", group: "EXO", birth: "1993-01-12" },
+  { name: "カイ", group: "EXO", birth: "1994-01-14" },
+  { name: "セフン", group: "EXO", birth: "1994-04-12" },
+  // SEVENTEEN
+  { name: "エスクプス", group: "SEVENTEEN", birth: "1995-08-08" },
+  { name: "ジョンハン", group: "SEVENTEEN", birth: "1995-10-04" },
+  { name: "ジョシュア", group: "SEVENTEEN", birth: "1995-12-30" },
+  { name: "ジュン", group: "SEVENTEEN", birth: "1996-06-10" },
+  { name: "ホシ", group: "SEVENTEEN", birth: "1996-06-15" },
+  { name: "ウォヌ", group: "SEVENTEEN", birth: "1996-07-17" },
+  { name: "ウジ", group: "SEVENTEEN", birth: "1996-11-22" },
+  { name: "ディエイト", group: "SEVENTEEN", birth: "1997-02-18" },
+  { name: "ミンギュ", group: "SEVENTEEN", birth: "1997-04-06" },
+  { name: "ザ・エイト", group: "SEVENTEEN", birth: "1997-11-07" },
+  { name: "スングァン", group: "SEVENTEEN", birth: "1998-01-16" },
+  { name: "バーノン", group: "SEVENTEEN", birth: "1998-02-18" },
+  { name: "ディノ", group: "SEVENTEEN", birth: "1999-02-11" },
+  // Stray Kids
+  { name: "バンチャン", group: "Stray Kids", birth: "1997-10-03" },
+  { name: "リノ", group: "Stray Kids", birth: "1998-10-25" },
+  { name: "チャンビン", group: "Stray Kids", birth: "1999-08-11" },
+  { name: "ヒョンジン", group: "Stray Kids", birth: "1999-03-20" },
+  { name: "ハン", group: "Stray Kids", birth: "2000-09-14" },
+  { name: "フィリックス", group: "Stray Kids", birth: "2000-09-15" },
+  { name: "スンミン", group: "Stray Kids", birth: "2000-01-22" },
+  { name: "アイエン", group: "Stray Kids", birth: "2001-02-08" },
+  // TXT
+  { name: "スビン", group: "TOMORROW X TOGETHER", birth: "2000-12-05" },
+  { name: "ヨンジュン", group: "TOMORROW X TOGETHER", birth: "1999-09-13" },
+  { name: "ボムギュ", group: "TOMORROW X TOGETHER", birth: "2001-03-13" },
+  { name: "テヒョン", group: "TOMORROW X TOGETHER", birth: "2002-02-05" },
+  { name: "ヒュニンカイ", group: "TOMORROW X TOGETHER", birth: "2002-08-14" },
+  // ATEEZ
+  { name: "ソンファ", group: "ATEEZ", birth: "1998-01-03" },
+  { name: "ホンジュン", group: "ATEEZ", birth: "1998-11-07" },
+  { name: "ユノ", group: "ATEEZ", birth: "1999-03-23" },
+  { name: "ヨサン", group: "ATEEZ", birth: "1999-06-15" },
+  { name: "サン", group: "ATEEZ", birth: "1999-07-10" },
+  { name: "ミンギ", group: "ATEEZ", birth: "1999-08-09" },
+  { name: "ウヨン", group: "ATEEZ", birth: "1999-11-26" },
+  { name: "ジョンホ", group: "ATEEZ", birth: "2000-10-12" },
+  // ENHYPEN
+  { name: "ジョンウォン", group: "ENHYPEN", birth: "2004-02-09" },
+  { name: "ヒスン", group: "ENHYPEN", birth: "2001-10-14" },
+  { name: "ジェイ", group: "ENHYPEN", birth: "2002-04-20" },
+  { name: "ジェイク", group: "ENHYPEN", birth: "2002-11-15" },
+  { name: "ソンフン", group: "ENHYPEN", birth: "2002-12-08" },
+  { name: "スンオ", group: "ENHYPEN", birth: "2003-06-24" },
+  { name: "ニキ", group: "ENHYPEN", birth: "2005-01-06" },
+  // ASTRO
+  { name: "MJ", group: "ASTRO", birth: "1994-03-05" },
+  { name: "ジンジン", group: "ASTRO", birth: "1996-01-15" },
+  { name: "チャ・ウヌ", group: "ASTRO", birth: "1997-03-30" },
+  { name: "ラキ", group: "ASTRO", birth: "1999-03-25" },
+  { name: "サンハ", group: "ASTRO", birth: "2000-03-21" },
+  // ZEROBASEONE
+  { name: "ソン・ハンビン", group: "ZEROBASEONE", birth: "2004-03-14" },
+  { name: "キム・ジウン", group: "ZEROBASEONE", birth: "2001-01-30" },
+  { name: "チャン・ハオ", group: "ZEROBASEONE", birth: "2003-01-13" },
+  { name: "ソク・マシュー", group: "ZEROBASEONE", birth: "2004-08-31" },
+  { name: "キム・テレ", group: "ZEROBASEONE", birth: "2004-02-04" },
+  { name: "リッキー", group: "ZEROBASEONE", birth: "2006-01-25" },
+  { name: "キム・ギュビン", group: "ZEROBASEONE", birth: "2005-01-01" },
+  { name: "ハン・ユジン", group: "ZEROBASEONE", birth: "2005-04-04" },
+  { name: "パク・コヌク", group: "ZEROBASEONE", birth: "2006-09-13" },
+  // NCT
+  { name: "テヨン", group: "NCT", birth: "1995-07-01" },
+  { name: "ジェヒョン", group: "NCT", birth: "1997-02-14" },
+  { name: "ドヨン", group: "NCT", birth: "1996-02-01" },
+  { name: "マーク", group: "NCT", birth: "1999-08-02" },
+  { name: "ヘチャン", group: "NCT", birth: "2000-06-06" },
+  { name: "ジェノ", group: "NCT", birth: "2000-04-23" },
+  { name: "レンジュン", group: "NCT", birth: "2000-03-23" },
+  { name: "ジェミン", group: "NCT", birth: "2000-08-13" },
+  { name: "チェンレ", group: "NCT", birth: "2001-11-22" },
+  { name: "ジソン", group: "NCT", birth: "2002-02-05" },
+  // GOT7
+  { name: "JB", group: "GOT7", birth: "1994-01-06" },
+  { name: "マーク(GOT7)", group: "GOT7", birth: "1993-09-04" },
+  { name: "ジャクソン", group: "GOT7", birth: "1994-03-28" },
+  { name: "ジニョン", group: "GOT7", birth: "1994-09-22" },
+  { name: "ヨンジェ", group: "GOT7", birth: "1996-09-17" },
+  { name: "バンバン", group: "GOT7", birth: "1997-05-02" },
+  { name: "ユギョム", group: "GOT7", birth: "1997-11-17" },
+];
+
+function calcAge(birthStr, today) {
+  const b = new Date(birthStr + "T00:00:00");
+  let age = today.getFullYear() - b.getFullYear();
+  const hasHadBirthdayThisYear =
+    today.getMonth() > b.getMonth() ||
+    (today.getMonth() === b.getMonth() && today.getDate() >= b.getDate());
+  if (!hasHadBirthdayThisYear) age -= 1;
+  return age;
+}
+
+function nextBirthday(birthStr, today) {
+  const b = new Date(birthStr + "T00:00:00");
+  let next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+  if (next < today) next = new Date(today.getFullYear() + 1, b.getMonth(), b.getDate());
+  const diffDays = Math.ceil((next - today) / (1000 * 60 * 60 * 24));
+  return { next, diffDays };
+}
+
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+document.getElementById("todayLabel").textContent =
+  `今日の日付: ${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+
+idols.forEach(idol => {
+  idol.age = calcAge(idol.birth, today);
+  const nb = nextBirthday(idol.birth, today);
+  idol.nextBirthday = nb.next;
+  idol.daysToBirthday = nb.diffDays;
+});
+
+const groupSelect = document.getElementById("groupSelect");
+const groups = ["すべてのグループ", ...new Set(idols.map(i => i.group))];
+groups.forEach(g => {
+  const opt = document.createElement("option");
+  opt.value = g;
+  opt.textContent = g;
+  groupSelect.appendChild(opt);
+});
+
+const searchInput = document.getElementById("searchInput");
+const sortSelect = document.getElementById("sortSelect");
+const grid = document.getElementById("grid");
+const emptyMsg = document.getElementById("emptyMsg");
+const countLabel = document.getElementById("countLabel");
+
+function formatBirth(birthStr) {
+  const [y, m, d] = birthStr.split("-");
+  return `${y}年${parseInt(m)}月${parseInt(d)}日生まれ`;
+}
+
+function render() {
+  const query = searchInput.value.trim().toLowerCase();
+  const groupFilter = groupSelect.value;
+  const sortMode = sortSelect.value;
+
+  let list = idols.filter(idol => {
+    const matchesQuery =
+      !query ||
+      idol.name.toLowerCase().includes(query) ||
+      idol.group.toLowerCase().includes(query);
+    const matchesGroup = groupFilter === "すべてのグループ" || idol.group === groupFilter;
+    return matchesQuery && matchesGroup;
+  });
+
+  switch (sortMode) {
+    case "ageAsc": list.sort((a, b) => a.age - b.age); break;
+    case "ageDesc": list.sort((a, b) => b.age - a.age); break;
+    case "birthdaySoon": list.sort((a, b) => a.daysToBirthday - b.daysToBirthday); break;
+    case "nameAsc": list.sort((a, b) => a.name.localeCompare(b.name, "ja")); break;
+    case "groupAsc": list.sort((a, b) => a.group.localeCompare(b.group, "ja") || a.age - b.age); break;
+  }
+
+  grid.innerHTML = "";
+  countLabel.textContent = `${list.length}人 表示中（全${idols.length}人）`;
+  emptyMsg.style.display = list.length ? "none" : "block";
+
+  list.forEach(idol => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="group">${idol.group}</div>
+      <div class="name">${idol.name}</div>
+      <div class="age-row">
+        <span class="age">${idol.age}</span>
+        <span class="age-unit">歳</span>
+      </div>
+      <div class="birthday">${formatBirth(idol.birth)}</div>
+      <div class="countdown">誕生日まで <b>${idol.daysToBirthday}</b> 日</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+searchInput.addEventListener("input", render);
+groupSelect.addEventListener("change", render);
+sortSelect.addEventListener("change", render);
+
+render();
+</script>
+
+</body>
+</html>
